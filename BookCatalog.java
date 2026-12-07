@@ -7,8 +7,6 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public class BookCatalog {
     private List<Book> books;
@@ -42,7 +40,7 @@ public class BookCatalog {
     } // ennd searchBooks
 
     public List<Book> getPopularBooks() {
-        popularBooks = requestBooks("q=*&sort=editions&limit=10");
+        popularBooks = requestBooks("q=fiction&sort=editions&limit=10");
         return popularBooks;
     } // end getPopularBooks
 
@@ -72,7 +70,7 @@ public class BookCatalog {
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url))
-                .header("User-Agent", "InspiredByGoodreadsCLI/1.0")
+                .header("User-Agent", "Ethan'sMarvelousBookEmporiumCLI/1.0")
                 .GET()
                 .build();
 
@@ -155,37 +153,107 @@ public class BookCatalog {
     } // end getDocumentObjects
 
     private String getString(String json, String field) {
-        Pattern pattern = Pattern.compile("\"" + field + "\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
-        Matcher matcher = pattern.matcher(json);
+        int start = json.indexOf("\"" + field + "\"");
 
-        if (matcher.find()) {
-            return cleanJsonString(matcher.group(1));
+        if (start == -1) {
+            return "";
         } // end if statement
 
-        return "";
+        start = start + field.length() + 2;
+
+        while (start < json.length() && (json.charAt(start) == ':' || Character.isWhitespace(json.charAt(start)))) {
+            start++;
+        } // end while loop
+
+        if (start >= json.length() || json.charAt(start) != '"') {
+            return "";
+        } // end if statement
+
+        start++;
+        int end = start;
+
+        while (end < json.length() && json.charAt(end) != '"') {
+            if (json.charAt(end) == '\\') {
+                end++;
+            } // end nested if statement
+            end++;
+        } // end while loop
+
+        if (end >= json.length()) {
+            return "";
+        } // end if statement
+
+        return cleanJsonString(json.substring(start, end));
     } // end getString
 
     private String getFirstArrayValue(String json, String field) {
-        Pattern pattern = Pattern.compile("\"" + field
-                + "\"\\s*:\\s*\\[\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
-        Matcher matcher = pattern.matcher(json);
+        int start = json.indexOf("\"" + field + "\"");
 
-        if (matcher.find()) {
-            return cleanJsonString(matcher.group(1));
+        if (start == -1) {
+            return "";
         } // end if statement
 
-        return "";
+        start = start + field.length() + 2;
+
+        while (start < json.length() && (json.charAt(start) == ':' || Character.isWhitespace(json.charAt(start)))) {
+            start++;
+        } // end while loop
+
+        if (start >= json.length() || json.charAt(start) != '[') {
+            return "";
+        } // end if statement
+
+        start++;
+
+        while (start < json.length() && Character.isWhitespace(json.charAt(start))) {
+            start++;
+        } // end while loop
+
+        if (start >= json.length() || json.charAt(start) != '"') {
+            return "";
+        } // end if statement
+
+        start++;
+        int end = start;
+
+        while (end < json.length() && json.charAt(end) != '"') {
+            if (json.charAt(end) == '\\') {
+                end++;
+            } // end nested if statement
+            end++;
+        } // end while loop
+
+        if (end >= json.length()) {
+            return "";
+        } // end if statement
+
+        return cleanJsonString(json.substring(start, end));
     } // end getFirstArrayValue
 
     private int getInt(String json, String field) {
-        Pattern pattern = Pattern.compile("\"" + field + "\"\\s*:\\s*(\\d+)");
-        Matcher matcher = pattern.matcher(json);
+        int start = json.indexOf("\"" + field + "\"");
 
-        if (matcher.find()) {
-            return Integer.parseInt(matcher.group(1));
+        if (start == -1) {
+            return 0;
         } // end if statement
 
-        return 0;
+        start = start + field.length() + 2;
+
+        while (start < json.length() && (json.charAt(start) == ':' || Character.isWhitespace(json.charAt(start)))) {
+            start++;
+        } // end while loop
+
+        int end = start;
+
+        while (end < json.length() && Character.isDigit(json.charAt(end))) {
+            end++;
+        } // end while loop
+
+        if (end == start) {
+            return 0;
+        } // end if statement
+
+        return Integer.parseInt(json.substring(start, end));
     } // end getInt
 
     private String cleanJsonString(String value) {
